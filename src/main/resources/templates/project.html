@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head(${project.name()})}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+  <h1><span th:text="${project.name()}"></span> <span class="badge" th:text="${role}"></span></h1>
+  <p th:text="${project.description()}"></p>
+  <div th:replace="~{fragments :: messages}"></div>
+
+  <section class="card" th:if="${role == 'LEADER'}">
+    <h2>New task</h2>
+    <form method="post" th:action="@{/projects/{id}/tasks(id=${project.id()})}" class="row">
+      <input name="title" placeholder="Title" required maxlength="150">
+      <input name="description" placeholder="Description" class="grow">
+      <select name="assigneeId">
+        <option value="">Unassigned</option>
+        <option th:each="m : ${members}" th:if="${m.role() != 'ADVISOR'}" th:value="${m.userId()}" th:text="${m.fullName()}"></option>
+      </select>
+      <label>Start <input type="date" name="startDate" required></label>
+      <label>Due <input type="date" name="dueDate" required></label>
+      <button>Add task</button>
+    </form>
+  </section>
+
+  <div class="board">
+    <section class="column" th:each="s : ${statuses}">
+      <h2 th:text="${s == 'TODO' ? 'To Do' : s == 'IN_PROGRESS' ? 'In Progress' : 'Completed'}"></h2>
+      <article class="card task" th:each="t : ${tasks}" th:if="${t.status() == s}" th:classappend="${t.overdue()} ? 'late'">
+        <h3 th:text="${t.title()}"></h3>
+        <span class="badge red" th:if="${t.overdue()}">OVERDUE</span>
+        <p th:text="${t.description()}"></p>
+        <small th:text="|${t.assignee() ?: 'Unassigned'} · ${t.startDate()} to ${t.dueDate()}|"></small>
+        <div class="row" th:if="${role == 'LEADER' or (role == 'MEMBER' and t.assigneeId() == me.id())}">
+          <form method="post" th:action="@{/tasks/{id}/status(id=${t.id()})}" th:if="${s != 'COMPLETED'}">
+            <input type="hidden" name="status" th:value="${s == 'TODO' ? 'IN_PROGRESS' : 'COMPLETED'}">
+            <button th:text="${s == 'TODO' ? 'Start' : 'Complete'}"></button>
+          </form>
+          <form method="post" th:action="@{/tasks/{id}/status(id=${t.id()})}" th:if="${s == 'COMPLETED' and role == 'LEADER'}">
+            <input type="hidden" name="status" value="IN_PROGRESS"><button>Reopen</button>
+          </form>
+        </div>
+        <div class="row" th:if="${role == 'LEADER'}">
+          <form method="post" th:action="@{/tasks/{id}/assign(id=${t.id()})}" class="row">
+            <select name="assigneeId">
+              <option value="">Unassigned</option>
+              <option th:each="m : ${members}" th:if="${m.role() != 'ADVISOR'}" th:value="${m.userId()}"
+                      th:selected="${m.userId() == t.assigneeId()}" th:text="${m.fullName()}"></option>
+            </select>
+            <button class="plain">Assign</button>
+          </form>
+          <form method="post" th:action="@{/tasks/{id}/delete(id=${t.id()})}" onsubmit="return confirm('Delete this task?')">
+            <button class="plain danger">Delete</button>
+          </form>
+        </div>
+      </article>
+    </section>
+  </div>
+
+  <section class="card">
+    <h2>Progress</h2>
+    <p>Completion rate: <b th:text="|${completion}%|"></b> · Overdue tasks: <b th:text="${overdueCount}"></b></p>
+    <div class="grid"><div id="statusChart" class="chart"></div><div id="loadChart" class="chart"></div></div>
+  </section>
+
+  <section class="card">
+    <h2>Team</h2>
+    <table>
+      <tr><th>Name</th><th>Username</th><th>Role</th><th></th></tr>
+      <tr th:each="m : ${members}">
+        <td th:text="${m.fullName()}"></td><td th:text="${m.username()}"></td>
+        <td>
+          <span th:if="${role != 'LEADER' or m.role() == 'ADVISOR'}" th:text="${m.role()}"></span>
+          <form method="post" th:if="${role == 'LEADER' and m.role() != 'ADVISOR'}" class="row"
+                th:action="@{/projects/{p}/members/{u}/role(p=${project.id()},u=${m.userId()})}">
+            <select name="role">
+              <option th:selected="${m.role() == 'LEADER'}">LEADER</option>
+              <option th:selected="${m.role() == 'MEMBER'}">MEMBER</option>
+            </select>
+            <button class="plain">Save</button>
+          </form>
+        </td>
+        <td>
+          <form method="post" th:if="${role == 'LEADER'}" onsubmit="return confirm('Remove this person?')"
+                th:action="@{/projects/{p}/members/{u}/remove(p=${project.id()},u=${m.userId()})}">
+            <button class="plain danger">Remove</button>
+          </form>
+        </td>
+      </tr>
+    </table>
+    <form method="post" th:if="${role == 'LEADER'}" th:action="@{/projects/{id}/members(id=${project.id()})}" class="row">
+      <input name="username" placeholder="Username" required>
+      <select name="role"><option>MEMBER</option><option>LEADER</option><option>ADVISOR</option></select>
+      <button>Add member</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Documents</h2>
+    <table>
+      <tr><th>Category</th><th>File</th><th>Uploaded by</th><th>When</th></tr>
+      <tr th:each="d : ${documents}">
+        <td th:text="${d.category()}"></td>
+        <td><a th:href="@{/documents/{id}(id=${d.id()})}" th:text="${d.originalName()}"></a></td>
+        <td th:text="${d.uploader()}"></td>
+        <td th:text="${#temporals.format(d.uploadedAt(), 'yyyy-MM-dd HH:mm')}"></td>
+      </tr>
+    </table>
+    <form method="post" th:if="${role != 'ADVISOR'}" enctype="multipart/form-data" class="row"
+          th:action="@{/projects/{id}/documents(id=${project.id()})}">
+      <select name="category"><option>REQUIREMENT</option><option>DESIGN</option><option>TEST_REPORT</option><option>OTHER</option></select>
+      <input type="file" name="file" required onchange="if (this.files[0].size > 10485760) { alert('The file is larger than 10 MB.'); this.value = ''; }">
+      <button>Upload</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Advisor feedback</h2>
+    <div th:each="f : ${feedback}">
+      <p><b th:text="${f.advisor()}"></b> <small th:text="${#temporals.format(f.createdAt(), 'yyyy-MM-dd HH:mm')}"></small></p>
+      <p th:text="${f.content()}"></p>
+    </div>
+    <p th:if="${feedback.empty}">No feedback yet.</p>
+    <form method="post" th:if="${role == 'ADVISOR'}" th:action="@{/projects/{id}/feedback(id=${project.id()})}" class="stack">
+      <textarea name="content" rows="3" required maxlength="2000"></textarea>
+      <button>Send feedback</button>
+    </form>
+  </section>
+
+  <section class="card">
+    <h2>Recent status changes</h2>
+    <p th:each="h : ${history}" th:text="|${h.changedBy()} moved “${h.title()}” from ${h.oldStatus()} to ${h.newStatus()}|"></p>
+    <p th:if="${history.empty}">No changes yet.</p>
+  </section>
+</main>
+
+<script th:src="@{/echarts.min.js}"></script>
+<script th:inline="javascript">
+  const counts = /*[[${statusCounts}]]*/ {};
+  const names = /*[[${memberNames}]]*/ [];
+  const load = /*[[${memberLoad}]]*/ [];
+  echarts.init(document.getElementById('statusChart')).setOption({
+    title: {text: 'Task status'}, tooltip: {},
+    series: [{type: 'pie', radius: ['40%', '65%'], data: [
+      {name: 'To Do', value: counts.TODO},
+      {name: 'In Progress', value: counts.IN_PROGRESS},
+      {name: 'Completed', value: counts.COMPLETED}]}]
+  });
+  echarts.init(document.getElementById('loadChart')).setOption({
+    title: {text: 'Tasks per member'}, tooltip: {},
+    xAxis: {type: 'category', data: names}, yAxis: {type: 'value', minInterval: 1},
+    series: [{type: 'bar', data: load}]
+  });
+</script>
+</body>
+</html>

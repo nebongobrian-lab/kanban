@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Profile')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main class="narrow card">
+  <h1>My profile</h1>
+  <div th:replace="~{fragments :: messages}"></div>
+  <p>Username: <b th:text="${me.username()}"></b> (<span th:text="${me.userType()}"></span>)</p>
+  <form method="post" th:action="@{/profile}" class="stack">
+    <label>Full name <input name="fullName" th:value="${me.fullName()}" required maxlength="100"></label>
+    <label>Email <input type="email" name="email" th:value="${me.email()}" maxlength="100"></label>
+    <button>Save</button>
+  </form>
+</main>
+</body>
+</html>

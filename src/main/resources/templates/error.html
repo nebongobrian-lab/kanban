@@ -1,0 +1,11 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Error')}"></head>
+<body>
+<main class="narrow card">
+  <h1 th:text="${status}">Error</h1>
+  <p th:text="${status == 403 ? 'You do not have permission to do that.' : status == 404 ? 'That page or item does not exist.' : 'The request could not be completed.'}"></p>
+  <a th:href="@{/}">Back to projects</a>
+</main>
+</body>
+</html>

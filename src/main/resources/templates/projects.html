@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments :: head('Projects')}"></head>
+<body>
+<nav th:replace="~{fragments :: nav}"></nav>
+<main>
+  <h1>My projects</h1>
+  <div th:replace="~{fragments :: messages}"></div>
+  <div class="grid">
+    <a class="card project" th:each="p : ${projects}" th:href="@{/projects/{id}(id=${p.id()})}">
+      <h2 th:text="${p.name()}"></h2>
+      <p th:text="${p.description()}"></p>
+      <span class="badge" th:text="${p.role()}"></span>
+    </a>
+  </div>
+  <p th:if="${projects.empty}">You are not in any project yet.</p>
+  <section class="card" th:if="${me.userType() == 'STUDENT'}">
+    <h2>New project</h2>
+    <form method="post" th:action="@{/projects}" class="row">
+      <input name="name" placeholder="Project name" required maxlength="100">
+      <input name="description" placeholder="Description" class="grow">
+      <button>Create</button>
+    </form>
+  </section>
+</main>
+</body>
+</html>

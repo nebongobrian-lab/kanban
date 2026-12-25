@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title th:text="${title} + ' - Project Kanban'">Kanban</title>
+  <link rel="stylesheet" th:href="@{/style.css}">
+</head>
+<body>
+  <nav th:fragment="nav">
+    <a class="brand" th:href="@{/}">Project Kanban</a>
+    <span class="grow"></span>
+    <a th:href="@{/}">Projects</a>
+    <a th:href="@{/profile}">Profile</a>
+    <form method="post" th:action="@{/logout}"><button class="link">Log out</button></form>
+  </nav>
+  <div th:fragment="messages">
+    <p class="alert ok" th:if="${message}" th:text="${message}"></p>
+    <p class="alert bad" th:if="${error}" th:text="${error}"></p>
+  </div>
+</body>
+</html>
